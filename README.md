@@ -28,7 +28,7 @@ Actions tab ──► runner ──(tailnet, tag:ai-workflow-machine)──► A
 | `scripts/run_agent.py` | Claude Agent SDK app: streams the agent loop, writes the report, exits non-zero unless the run succeeded. |
 | `CLAUDE.md` | Project guidance the agent loads on every run. |
 | `agent-runs/` | One generated report per run. Don't edit by hand. |
-| `requirements.txt` | The single dependency, `claude-agent-sdk`, which bundles the Claude Code binary. |
+| `requirements.txt` | The single dependency, `claude-agent-sdk` (pinned to `>=0.2.188,<0.3`), which bundles the Claude Code binary. |
 
 ## Setup
 
@@ -137,9 +137,10 @@ summary page.
   the real key.
 
 The agent loop streams to stdout, so the Actions log reads as a transcript. The
-report at `agent-runs/<timestamp>-<run id>.md` records the task, the agent's
-closing message, changed files, errors, cost, token usage, and a collapsed
-transcript. The script exits `1` for any result other than `success` (for
+report at `agent-runs/<timestamp>-<run id>.md` records the task, status,
+model, endpoint, turns, duration, cost, token usage, the workflow run link and
+triggering user, the agent's closing message, changed files, errors, and a
+collapsed transcript (capped at 200 entries of 400 characters each). The script exits `1` for any result other than `success` (for
 example `error_max_turns` or `error_during_execution`).
 
 ### Running locally
@@ -154,7 +155,8 @@ python scripts/run_agent.py --prompt "Summarize this repo in REPORT.md"
 ```
 
 Without Aperture, set `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` (from
-`claude setup-token`) instead. Locally the script writes a report named
+`claude setup-token`) instead. If none of the three is set, the script exits
+before starting the agent. Locally the script writes a report named
 `<timestamp>-local.md` but never commits.
 
 | Flag | Default | Description |
@@ -164,7 +166,7 @@ Without Aperture, set `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` (from
 | `--model ID` | `$AGENT_MODEL`, else Claude Code's default | Model alias or full ID. |
 | `--max-turns N` | `25` | Cap on agent turns. |
 | `--max-budget-usd X` | none | Stop once the client-side cost estimate reaches `X`. Ignored with a subscription token. |
-| `--permission-mode MODE` | `acceptEdits` | Claude Code permission mode. |
+| `--permission-mode MODE` | `acceptEdits` | Claude Code permission mode: `default`, `acceptEdits`, `dontAsk`, `bypassPermissions`, or `plan`. |
 | `--report-dir DIR` | `agent-runs` | Where to write the report; `""` skips it. |
 
 ## Pushing
@@ -212,6 +214,7 @@ Without Aperture, set `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` (from
 | **404** from Aperture | No `models` pattern matches the requested model, or no provider serves it. Check **Show what Aperture offers this node**. |
 | Push rejected on a commit touching `.github/workflows/` | `GITHUB_TOKEN` can't push workflow files. Set `WORKFLOW_PAT`. |
 | The agent's push didn't trigger CI | Expected with `GITHUB_TOKEN`. Use a PAT or GitHub App token. |
+| `no way to reach Claude` when running locally | None of `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` is set. |
 | Run ends with `error_max_turns` | Raise `max_turns`, or split the task into smaller prompts. |
 
 ## Variations
